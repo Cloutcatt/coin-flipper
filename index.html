@@ -1,0 +1,435 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nexus Coin Flip - Studio Edition Pro</title>
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: #0d1117;
+            background-image: 
+                radial-gradient(circle at 80% 20%, rgba(88, 166, 255, 0.05) 0%, transparent 50%),
+                radial-gradient(circle at 10% 80%, rgba(248, 81, 73, 0.03) 0%, transparent 40%);
+            background-attachment: fixed;
+            color: #c9d1d9;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            padding: 20px;
+            gap: 25px;
+        }
+
+        .back-link {
+            position: fixed; 
+            top: 15px; 
+            left: 15px; 
+            z-index: 999; 
+            background: #161b22; 
+            color: #c9d1d9; 
+            padding: 8px 14px; 
+            text-decoration: none; 
+            border: 1px solid #30363d;
+            border-radius: 6px; 
+            font-weight: 600; 
+            font-size: 13px; 
+            box-shadow: 0 4px 12px rgba(0,0,0,0.25); 
+            transition: all 0.2s;
+        }
+
+        .back-link:hover {
+            background-color: #30363d;
+            border-color: #58a6ff;
+            color: #ffffff;
+        }
+
+        .container {
+            background-color: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 12px;
+            padding: 30px;
+            width: 100%;
+            max-width: 480px;
+            text-align: center;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.3);
+            position: relative;
+        }
+
+        h1 {
+            color: #58a6ff;
+            margin-bottom: 5px;
+            font-size: 1.8rem;
+        }
+
+        .subtitle {
+            color: #8b949e;
+            font-size: 0.85rem;
+            margin-bottom: 20px;
+        }
+
+        /* --- Dynamic Coin Stage --- */
+        .coin-wrapper {
+            perspective: 1000px;
+            width: 160px;
+            height: 160px;
+            margin: 25px auto;
+        }
+
+        .coin {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            /* Spin speed dynamically overwritten by JS variables */
+            transition: transform var(--flip-duration, 2s) cubic-bezier(0.2, 0.85, 0.32, 1.2);
+        }
+
+        .coin .face {
+            width: 100%;
+            height: 100%;
+            position: absolute;
+            border-radius: 50%;
+            backface-visibility: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+            font-weight: bold;
+            box-shadow: inset 0 0 20px rgba(0,0,0,0.4), 0 4px 12px rgba(0,0,0,0.4);
+            user-select: none;
+        }
+
+        .coin .tails {
+            transform: rotateY(180deg);
+        }
+
+        /* --- Skin Themes Config --- */
+        /* Gold Doubloon */
+        .skin-gold .heads { background: linear-gradient(45deg, #ffd700, #b8860b); color: #fff; border: 6px gold double; }
+        .skin-gold .tails { background: linear-gradient(45deg, #c0c0c0, #707070); color: #fff; border: 6px silver double; }
+        
+        /* Robux Token */
+        .skin-robux .heads { background: #00bfff; color: #fff; border: 6px solid #008b8b; font-size: 2.2rem; }
+        .skin-robux .tails { background: #161b22; color: #484f58; border: 6px dashed #30363d; font-size: 1.8rem; }
+
+        /* Decision Maker */
+        .skin-decision .heads { background: #238636; color: #fff; border: 5px solid #2ea44f; }
+        .skin-decision .tails { background: #da3637; color: #fff; border: 5px solid #f85149; }
+
+        .btn-flip {
+            background-color: #21262d;
+            border: 1px solid #30363d;
+            color: #58a6ff;
+            padding: 12px 30px;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s;
+            width: 100%;
+            margin-top: 15px;
+        }
+
+        .btn-flip:hover {
+            background-color: #58a6ff;
+            color: #0d1117;
+            border-color: #58a6ff;
+        }
+
+        .result-text {
+            font-size: 1.3rem;
+            font-weight: 600;
+            margin-top: 15px;
+            min-height: 30px;
+            color: #ffffff;
+        }
+
+        /* --- Advanced System Settings Dashboard --- */
+        .settings-toggle {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            color: #8b949e;
+            cursor: pointer;
+            font-size: 1.2rem;
+            transition: color 0.2s;
+        }
+
+        .settings-toggle:hover { color: #ffffff; }
+
+        .settings-panel {
+            display: none;
+            background-color: #0d1117;
+            border: 1px solid #30363d;
+            border-radius: 8px;
+            padding: 18px;
+            margin-top: 20px;
+            text-align: left;
+            flex-direction: column;
+            gap: 14px;
+        }
+
+        .settings-panel.open { display: flex; }
+
+        .settings-title {
+            font-size: 11px;
+            font-weight: bold;
+            color: #58a6ff;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid #21262d;
+            padding-bottom: 6px;
+        }
+
+        .setting-row {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .slider-label-row {
+            display: flex;
+            justify-content: space-between;
+            font-size: 13px;
+            color: #c9d1d9;
+        }
+
+        .slider-label-row span:last-child {
+            color: #58a6ff;
+            font-weight: 600;
+        }
+
+        label { font-size: 13px; color: #c9d1d9; }
+        
+        select {
+            background-color: #21262d;
+            border: 1px solid #30363d;
+            color: #ffffff;
+            padding: 8px;
+            border-radius: 6px;
+            font-size: 13px;
+            outline: none;
+            width: 100%;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: #58a6ff;
+            background: #21262d;
+            height: 6px;
+            border-radius: 3px;
+            outline: none;
+        }
+
+        #transition-overlay {
+            display: none;
+            position: fixed;
+            background-color: #0d1117;
+            z-index: 9999;
+            transition: all 0.45s cubic-bezier(0.7, 0, 0.3, 1);
+        }
+
+        #transition-overlay.active {
+            top: 0 !important; left: 0 !important;
+            width: 100vw !important; height: 100vh !important;
+        }
+    </style>
+</head>
+<body>
+
+    <a href="https://cloutcatt.github.io/main-menu-for-nexus-tools/" class="back-link" id="back-btn">
+       &lt;- Back to Home
+    </a>
+
+    <div class="container">
+        <button class="settings-toggle" id="btn-settings" title="Open Advanced Settings">⚙️</button>
+        
+        <h1>Coin Flipper</h1>
+        <div class="subtitle">Studio Production Suite</div>
+        
+        <div class="coin-wrapper">
+            <div class="coin skin-gold" id="coin-object">
+                <div class="face heads" id="text-heads">HEADS</div>
+                <div class="face tails" id="text-tails">TAILS</div>
+            </div>
+        </div>
+
+        <div class="result-text" id="result-display">Ready for production!</div>
+        
+        <button class="btn-flip" id="btn-trigger">Flip Coin</button>
+
+        <div class="settings-panel" id="settings-tray">
+            <span class="settings-title">🎨 Visuals & Skin Selector</span>
+            <div class="setting-row">
+                <label for="skin-select">Asset Texture Pack:</label>
+                <select id="skin-select">
+                    <option value="skin-gold">Standard Gold Doubloon</option>
+                    <option value="skin-robux">Robux / Token Graphic</option>
+                    <option value="skin-decision">YES / NO Decision Block</option>
+                </select>
+            </div>
+
+            <span class="settings-title">🚀 Physics Engine Metrics</span>
+            <div class="setting-row">
+                <div class="slider-label-row">
+                    <span>Air Hang Time (Duration):</span>
+                    <i id="label-hang">2.0s</i>
+                </div>
+                <input type="range" id="param-hang" min="0.5" max="5.0" step="0.1" value="2.0">
+            </div>
+
+            <div class="setting-row">
+                <div class="slider-label-row">
+                    <span>Spin Rotations Velocity:</span>
+                    <i id="label-spin">5x</i>
+                </div>
+                <input type="range" id="param-spin" min="2" max="12" step="1" value="5">
+            </div>
+
+            <span class="settings-title">🎭 Algorithmic Rig Configuration</span>
+            <div class="setting-row">
+                <label for="rig-select">Outcome Override System:</label>
+                <select id="rig-select">
+                    <option value="fair">Standard Fair 50/50 Split</option>
+                    <option value="heads">Always Heads (Forced 100%)</option>
+                    <option value="tails">Always Tails (Forced 100%)</option>
+                    <option value="streak-heads">Gaslighter Rule: Force Heads Win Streak</option>
+                    <option value="streak-tails">Gaslighter Rule: Force Tails Win Streak</option>
+                </select>
+            </div>
+        </div>
+    </div>
+
+    <div id="transition-overlay"></div>
+
+    <script>
+        const coin = document.getElementById('coin-object');
+        const trigger = document.getElementById('btn-trigger');
+        const resultDisplay = document.getElementById('result-display');
+        const settingsBtn = document.getElementById('btn-settings');
+        const settingsTray = document.getElementById('settings-tray');
+        
+        // Element Hooks
+        const skinSelect = document.getElementById('skin-select');
+        const rigSelect = document.getElementById('rig-select');
+        const paramHang = document.getElementById('param-hang');
+        const paramSpin = document.getElementById('param-spin');
+        
+        const labelHang = document.getElementById('label-hang');
+        const labelSpin = document.getElementById('label-spin');
+
+        const textHeads = document.getElementById('text-heads');
+        const textTails = document.getElementById('text-tails');
+
+        // Dynamic Text Vector Map for Skins
+        const skinTextMap = {
+            'skin-gold': { h: 'HEADS', t: 'TAILS' },
+            'skin-robux': { h: '⬡ R$', t: 'Ø' },
+            'skin-decision': { h: 'YES', t: 'NO' }
+        };
+
+        // Track state rules for win streaks
+        let currentRotationY = 0;
+
+        // Toggle configuration panel tray
+        settingsBtn.addEventListener('click', () => {
+            settingsTray.classList.toggle('open');
+        });
+
+        // Skin asset loader handler
+        skinSelect.addEventListener('change', (e) => {
+            const chosen = e.target.value;
+            coin.className = `coin ${chosen}`;
+            
+            // Swap text labels natively matching asset presets
+            textHeads.textContent = skinTextMap[chosen].h;
+            textTails.textContent = skinTextMap[chosen].t;
+        });
+
+        // Real-time slider metrics monitoring updates
+        paramHang.addEventListener('input', (e) => {
+            labelHang.textContent = `${parseFloat(e.target.value).toFixed(1)}s`;
+        });
+        paramSpin.addEventListener('input', (e) => {
+            labelSpin.textContent = `${e.target.value}x`;
+        });
+
+        // Core Trigger Physics Routine
+        trigger.addEventListener('click', () => {
+            trigger.disabled = true;
+            resultDisplay.textContent = "Flipping...";
+
+            const hangTime = paramHang.value;
+            const basicRotations = parseInt(paramSpin.value);
+            const mode = rigSelect.value;
+
+            // Apply customizable duration directly into CSS variable injection
+            coin.style.setProperty('--flip-duration', `${hangTime}s`);
+
+            let landOnHeads = true;
+
+            // Calculate Rig Engine Rules Matrix
+            if (mode === "fair") {
+                landOnHeads = Math.random() < 0.5;
+            } else if (mode === "heads" || mode === "streak-heads") {
+                landOnHeads = true;
+            } else if (mode === "tails" || mode === "streak-tails") {
+                landOnHeads = false;
+            }
+
+            // Calculate precise continuous rotational vectors to prevent backwards clipping
+            const currentTurn = Math.ceil(currentRotationY / 360);
+            let absoluteTargetDeg = currentTurn * 360 + (basicRotations * 360);
+
+            if (!landOnHeads) {
+                absoluteTargetDeg += 180; // Flip back-side around to point outwards
+            }
+
+            currentRotationY = absoluteTargetDeg;
+            coin.style.transform = `rotateY(${absoluteTargetDeg}deg)`;
+
+            // Await animation resolution metric tracking frames
+            setTimeout(() => {
+                const currentSkin = skinSelect.value;
+                if (landOnHeads) {
+                    resultDisplay.textContent = `Result: ${skinTextMap[currentSkin].h}!`;
+                } else {
+                    resultDisplay.textContent = `Result: ${skinTextMap[currentSkin].t}!`;
+                }
+                trigger.disabled = false;
+            }, hangTime * 1000);
+        });
+
+        // Main Menu Link Navigation Handler
+        document.getElementById('back-btn').addEventListener('click', function(e) {
+            e.preventDefault();
+            const targetUrl = this.getAttribute('href');
+            const overlay = document.getElementById('transition-overlay');
+            
+            if (overlay) {
+                const rect = this.getBoundingClientRect();
+                overlay.style.top = rect.top + 'px';
+                overlay.style.left = rect.left + 'px';
+                overlay.style.width = rect.width + 'px';
+                overlay.style.height = rect.height + 'px';
+                overlay.style.display = 'block';
+
+                setTimeout(() => { overlay.classList.add('active'); }, 10);
+                setTimeout(() => { window.location.assign(targetUrl); }, 400);
+            } else {
+                window.location.assign(targetUrl);
+            }
+        });
+    </script>
+</body>
+</html>
